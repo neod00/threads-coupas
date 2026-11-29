@@ -69,11 +69,12 @@ def test_live_only_when_exactly_true(value, expected):
     assert auto_reply.live({}) is False
 
 
-def test_only_sabolkka_has_reply_auto_and_it_needs_reply_drafts():
-    assert load_config(PROJECT_ROOT / "accounts" / "sabolkka" / "config.yaml").reply_auto is True
+def test_no_account_has_reply_auto_on():
+    """2026-11-29 쉬어 가기: sabol.kka 도 자동 답글을 껐다 (새 글 조회가 0~7회로 꺾임). 초안은 일일 요약에 계속 나온다."""
     assert load_config(PROJECT_ROOT / "config.yaml").reply_auto is False
     for name in (p.name for p in (PROJECT_ROOT / "accounts").iterdir() if (p / "config.yaml").is_file()):
-        assert load_config(PROJECT_ROOT / "accounts" / name / "config.yaml").reply_auto is (name == "sabolkka"), name
+        assert load_config(PROJECT_ROOT / "accounts" / name / "config.yaml").reply_auto is False, name
+    assert load_config(PROJECT_ROOT / "accounts" / "sabolkka" / "config.yaml").reply_drafts is True
 
 
 def test_reply_auto_without_reply_drafts_is_a_config_error():

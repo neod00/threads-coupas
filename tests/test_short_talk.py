@@ -218,11 +218,12 @@ def test_reply_config_needs_short_talk_max_chars():
     assert parse_config(coupang_raw() | {"short_talk_max_chars": 120, "short_talk_reply": True}).short_talk_reply
 
 
-def test_sabolkka_runs_the_reply_test_too():
+def test_sabolkka_paused_the_reply_test():
+    """2026-11-29 쉬어 가기: 새 글 조회가 0~7회로 꺾여 댓글 실험(본문 직후 내 첫 답글)을 멈췄다."""
     import yaml
     from settings import PROJECT_ROOT
     raw = yaml.safe_load((PROJECT_ROOT / "accounts/sabolkka/config.yaml").read_text(encoding="utf-8"))
-    assert raw["short_talk_reply"] is True
+    assert raw["short_talk_reply"] is False
 
 
 def test_reply_post_has_short_body_and_a_linkless_reply(cfg, tariff):
@@ -360,7 +361,7 @@ def _publish(cfg, store, api, now):
 
 
 def test_reply_is_posted_right_after_the_body_without_link(cfg):
-    cfg = dataclasses.replace(cfg, reply_delay_hours=1.0)          # 링크 답글은 1시간 뒤지만 댓글 실험 답글은 바로
+    cfg = dataclasses.replace(cfg, reply_delay_hours=1.0, short_talk_reply=True)   # 링크 답글은 1시간 뒤지만 댓글 실험 답글은 바로
     when = datetime(2026, 11, 3, 8, 10, tzinfo=KST)
     store, api = MemoryStore(), Api()
     store.insert_post(_reply_post(when))
@@ -373,6 +374,7 @@ def test_reply_is_posted_right_after_the_body_without_link(cfg):
 
 
 def test_failed_reply_is_retried_next_run(cfg):
+    cfg = dataclasses.replace(cfg, short_talk_reply=True)
     when = datetime(2026, 11, 3, 8, 10, tzinfo=KST)
     store, api = MemoryStore(), Api(fail_reply=True)
     store.insert_post(_reply_post(when))
@@ -381,6 +383,19 @@ def test_failed_reply_is_retried_next_run(cfg):
     assert store.get_post("r1")["threads_reply_id"] is None
     _publish(cfg, store, api, when + timedelta(minutes=35))
     assert store.get_post("r1")["threads_reply_id"]
+
+
+def test_reply_post_made_before_the_test_was_turned_off_goes_out_without_the_reply(cfg):
+    """실험을 끈 뒤(2026-11-29)에는 이미 만들어 둔 댓글 실험 글도 본문만 내고, 다음 실행에서도 답글을 달지 않는다."""
+    cfg = dataclasses.replace(cfg, reply_delay_hours=3.0, short_talk_reply=False)
+    when = datetime(2026, 11, 3, 8, 10, tzinfo=KST)
+    store, api = MemoryStore(), Api()
+    store.insert_post(_reply_post(when))
+    result = _publish(cfg, store, api, when + timedelta(minutes=5))
+    assert result["action"] == "published" and result["reply"] is None
+    assert len(api.calls) == 1 and "reply_to_id" not in api.calls[0]
+    _publish(cfg, store, api, when + timedelta(hours=4))
+    assert len(api.calls) == 1 and store.get_post("r1")["threads_reply_id"] is None
 
 
 def test_normal_talk_posts_never_get_a_reply():
