@@ -369,7 +369,11 @@ def publish_post(post: dict, *, store, cfg: Config, api, link_checker, notifier,
         store.log_event("published", {"post_id": post["id"], "threads_media_id": media_id})
         autostop.record_publish_result(store, notifier, True)
 
-    if cfg.reply_delay_hours > 0 and not dry_run and not is_self_reply(post):
+    if is_self_reply(post) and not cfg.short_talk_reply:
+        # 2026-11-29: 실험을 끈 뒤에는 이미 만들어 둔 댓글 실험 글도 내 첫 답글 없이 본문만 낸다
+        log.info("[발행] 댓글 실험이 꺼져 있어 내 첫 답글은 달지 않습니다")
+        reply = None
+    elif cfg.reply_delay_hours > 0 and not dry_run and not is_self_reply(post):
         # 링크 답글은 run_once 의 재시도 단계가 reply_delay_hours 뒤에 달아 준다 (본문은 이미 published)
         # 댓글 실험 글의 내 첫 답글은 기다리지 않고 본문 직후에 단다
         log.info(f"[발행] 링크 답글은 {cfg.reply_delay_hours:g}시간 뒤에 답니다")
@@ -476,7 +480,8 @@ def run_once(store, cfg: Config, *, env=None, api, link_checker, notifier, now: 
     # 답글만 실패했던 글: 답글만 재시도
     for post in store.list_posts(["published"]):
         if (post.get("threads_media_id") and not post.get("threads_reply_id")
-                and ((post.get("variant") == "link_in_reply" and reply_due(post, cfg, now)) or is_self_reply(post))):
+                and ((post.get("variant") == "link_in_reply" and reply_due(post, cfg, now))
+                     or (cfg.short_talk_reply and is_self_reply(post)))):
             publish_reply(post, store=store, api=api, notifier=notifier, dry_run=dry_run, sleep=sleep)
 
     approved = [p for p in store.list_posts(["approved"]) if rules.post_time(p) and rules.post_time(p) <= now]
