@@ -436,6 +436,21 @@ def expire_if_past_day(post: dict, *, store, now: datetime, dry_run: bool) -> bo
     return True
 
 
+def cancel_due_while_paused(store, *, now: datetime, dry_run: bool) -> dict:
+    """멈춘 계정(config paused: true, 2026-12-09): 아무것도 내보내지 않는다. 때가 된 승인 글은 취소해서
+    발행 예약(pg_cron)이 그 글 때문에 30분마다 계속 깨우지 않게 한다. 연습 모드에서는 바꾸지 않는다."""
+    due = [p for p in store.list_posts(["approved"]) if rules.post_time(p) and rules.post_time(p) <= now]
+    for post in due:
+        if dry_run:
+            log.info(f"[발행] 멈춤 상태라 실제 실행이었다면 취소합니다: {post['id']}")
+            continue
+        store.update_post(post["id"], {"status": "cancelled"})
+        store.log_event("cancelled_paused", {"post_id": post["id"], "scheduled_at": post.get("scheduled_at")})
+        log.warning(f"[발행] 계정이 멈춤 상태라 내보내지 않고 취소합니다: {post['id']} (예정 {post.get('scheduled_at')})")
+    log.info("계정이 멈춤 상태(config paused: true)라 발행하지 않습니다.")
+    return {"action": "paused", "cancelled": 0 if dry_run else len(due)}
+
+
 def run_once(store, cfg: Config, *, env=None, api, link_checker, notifier, now: datetime | None = None,
              exam_status: tuple[bool, str], sleep: Callable[[float], None] = time.sleep,
              reply_reader=None, media_host=None, reply_complete=None) -> dict:
@@ -449,6 +464,8 @@ def run_once(store, cfg: Config, *, env=None, api, link_checker, notifier, now: 
         return {"action": "kill_switch"}
     now = now or datetime.now(timezone.utc)
     dry_run = dry_run_flag(env)
+    if cfg.paused:
+        return cancel_due_while_paused(store, now=now, dry_run=dry_run)
 
     if reply_reader is not None:
         import watch_replies

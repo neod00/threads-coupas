@@ -107,6 +107,9 @@ def run_generate(store, cfg: Config, tariff, products, *, complete, review_call,
     if auto_publish_disabled(env):
         log.info("AUTO_PUBLISH_DISABLED 가 켜져 있어 생성하지 않습니다.")
         return {"action": "kill_switch", "posts": []}
+    if cfg.paused:
+        log.info("계정이 멈춤 상태(config paused: true)라 생성하지 않습니다.")
+        return {"action": "paused", "posts": []}
     if autostop.is_stopped(store):
         log.warning("자동 정지 상태라 생성하지 않습니다.")
         return {"action": "auto_stopped", "posts": []}
