@@ -410,6 +410,9 @@ class Config:
     # 내 글 답글에 초안을 자동으로 달지 (auto_reply.py, 2026-11-15 사용자 결정, sabol.kka 만). reply_drafts 가 켜져 있어야 한다.
     # 실제로 다는 것은 저장소 Variables REPLY_AUTO_<계정>=true 이고 DRY_RUN 이 꺼졌을 때만. 남의 글에는 달지 않는다 (규칙 6)
     reply_auto: bool = False
+    # 계정 멈춤 (2026-12-09 사용자 결정, sabol.kka): true 면 이 계정은 글을 만들지도 내보내지도 않는다.
+    # 저장소 변수 AUTO_PUBLISH_DISABLED_<계정> 과 같은 효과지만 저장소 안에 기록이 남는다. 이미 승인된 글은 때가 되면 취소한다
+    paused: bool = False
     # 길이 실험 (2026-11-22 사용자 결정): 하루 대화(talk) 글 하나를 이 글자 수 이하로 만든다. None 이면 끔.
     # short_talk_until(KST 발행 날짜)까지만 한다. 표시는 calc_payload.experiment = "short"
     short_talk_max_chars: int | None = None
@@ -623,6 +626,9 @@ def parse_config(raw) -> Config:
     reply_auto = raw.get("reply_auto", Config.reply_auto)
     if not isinstance(reply_auto, bool):
         raise ConfigError(f"reply_auto 는 true/false 여야 합니다: {reply_auto!r}")
+    paused = raw.get("paused", Config.paused)
+    if not isinstance(paused, bool):
+        raise ConfigError(f"paused 는 true/false 여야 합니다: {paused!r}")
     if reply_auto and not reply_drafts:
         raise ConfigError("reply_auto 를 켜려면 reply_drafts 도 true 여야 합니다 (같은 기준으로 고른 초안을 단다)")
     short_max, short_until = raw.get("short_talk_max_chars"), raw.get("short_talk_until")
@@ -661,6 +667,7 @@ def parse_config(raw) -> Config:
         ops_advice=ops_advice,
         reply_drafts=reply_drafts,
         reply_auto=reply_auto,
+        paused=paused,
         short_talk_max_chars=short_max,
         short_talk_until=short_until,
         short_talk_reply=short_reply,
