@@ -129,8 +129,9 @@ COUPANG_POST_TYPES = ("calc", "compare", "pick", "bundle", "talk", "tip", "gift"
 APP_POST_TYPES = ("launch", "feature", "devlog", "ask")
 POST_TYPE_NAMES = COUPANG_POST_TYPES + APP_POST_TYPES
 CONTENTS = ("coupang", "app")
-# 쿠팡 파트너스 대가성 문구에서 빠지면 안 되는 문장
-DISCLOSURE_REQUIRED_PHRASES = ("쿠팡 파트너스 활동의 일환으로", "수수료를 제공받습니다")
+# 쿠팡 파트너스 대가성 문구에서 빠지면 안 되는 문장 (2026-12-31: 12-29 최종 승인 반려 뒤 확정한 확정형 문구로 고정)
+# [광고] 로 시작하는 "이 게시물은 …" 문장만 통과한다. "이 포스팅은"·조건부 표현("제공받을 수 있습니다")은 거부한다.
+DISCLOSURE_REQUIRED_PHRASES = ("[광고]", "이 게시물은", "쿠팡 파트너스 활동의 일환으로", "수수료를 제공받습니다")
 # 앱 홍보 계정의 링크 답글 첫 줄: 내가 만든 앱이라는 사실을 밝힌다 ("내가 만든 앱이야." / "제가 만든 앱이에요.")
 APP_DISCLOSURE_REQUIRED_PHRASES = ("만든 앱",)
 # 영어 계정의 같은 문구 (예: "I built this app.")
