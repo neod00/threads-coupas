@@ -1,0 +1,59 @@
+name: Exam
+
+# 수동 실행: GitHub Secrets 에 저장된 LLM API 키로 검수자 시험지(exam.py)를 실행하고,
+# 합격 시 해당 계정의 reviewer_exam.json 을 저장소에 자동 커밋한다.
+
+on:
+  workflow_dispatch:
+    inputs:
+      account:
+        description: '계정 (openbrain 또는 accounts/ 아래 폴더 이름)'
+        required: true
+        type: string
+        default: sabolkka
+
+permissions:
+  contents: write
+
+concurrency:
+  group: exam-${{ inputs.account }}
+  cancel-in-progress: false
+
+jobs:
+  exam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ACCOUNT: ${{ inputs.account != 'openbrain' && inputs.account || '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run reviewer exam
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          set -euo pipefail
+          python exam.py
+      - name: Commit exam record if passed
+        run: |
+          set -euo pipefail
+          if [ -n "${ACCOUNT}" ]; then
+            exam_file="accounts/${ACCOUNT}/state/reviewer_exam.json"
+          else
+            exam_file="state/reviewer_exam.json"
+          fi
+          if git diff --quiet -- "${exam_file}"; then
+            echo "변경된 시험 기록 없음: ${exam_file}"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${exam_file}"
+          git commit -m "chore(${{ inputs.account }}): 검수자 재시험 합격 기록 갱신"
+          git push
