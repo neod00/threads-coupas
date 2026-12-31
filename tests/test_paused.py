@@ -1,4 +1,5 @@
-"""계정 멈춤 (config paused: true, 2026-12-09 sabol.kka): 만들지도 내보내지도 않는다."""
+"""계정 멈춤 (config paused: true, 2026-12-09 sabol.kka): 만들지도 내보내지도 않는다.
+2026-12-31 sabol.kka 안전 재개(하루 2개)로 지금은 모든 계정이 paused: false 다."""
 import dataclasses
 import types as pytypes
 from datetime import datetime, timedelta, timezone
@@ -20,11 +21,12 @@ def run(store, cfg, env=REAL, now=NOW):
     return result, api
 
 
-def test_sabolkka_is_paused_and_the_others_are_not():
-    assert load_config(PROJECT_ROOT / "accounts" / "sabolkka" / "config.yaml").paused is True
+def test_no_account_is_paused_after_sabolkka_safe_resume():
+    """2026-12-31 sabol.kka 안전 재개: 지금은 모든 계정이 paused: false 다 (다시 멈추려면 그 계정 config 를 true 로)."""
+    assert load_config(PROJECT_ROOT / "accounts" / "sabolkka" / "config.yaml").paused is False
     assert load_config(PROJECT_ROOT / "config.yaml").paused is False
     for d in (PROJECT_ROOT / "accounts").iterdir():
-        if (d / "config.yaml").is_file() and d.name != "sabolkka":
+        if (d / "config.yaml").is_file():
             assert load_config(d / "config.yaml").paused is False, d.name
 
 

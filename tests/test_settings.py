@@ -209,7 +209,7 @@ def test_project_config_matches_plan():
     assert [t.strftime("%H:%M") for t in cfg.slots_kst] == ["08:10", "10:30", "13:00", "16:00", "19:00", "21:30"]
     assert cfg.max_link_post_ratio == 0.6
     assert cfg.disclosure_text == (
-        "[광고] 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+        "[광고] 이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
     )
     assert cfg.limits == settings.Limits(max_chars=500, max_body_chars=350, max_urls=1)
     assert cfg.criteria == settings.Criteria(300, 30, 30000, 5)
@@ -219,6 +219,14 @@ def test_project_config_matches_plan():
         "gemini-3.8-flash", None, "gpt-5.4-mini")
     assert cfg.digest_time_kst.strftime("%H:%M") == "21:00"
     assert cfg.test_start_date == date(2026, 10, 18)     # 첫 실제 발행일
+
+
+def test_sabolkka_uses_confirmed_coupang_disclosure():
+    """2026-12-31: sabol.kka 대가성 문구는 12-29 쿠팡 파트너스 반려 뒤 확정한 확정형 문장 그대로다."""
+    cfg = settings.load_config(settings.PROJECT_ROOT / "accounts" / "sabolkka" / "config.yaml")
+    assert cfg.disclosure_text == (
+        "[광고] 이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+    )
 
 
 # ── 8장: 생성 모델과 검수 모델의 제공사가 같으면 실행 거부 ─────────────────────
@@ -278,7 +286,11 @@ def test_required_hook_phrases_cannot_be_removed(raw):
     ({"max_link_post_ratio": 1.5}, "max_link_post_ratio"),
     ({"disclosure_text": ""}, "규칙 3"),
     ({"disclosure_text": "[광고] 수수료를 받습니다."}, "규칙 3"),
-    ({"disclosure_text": "[광고] 이 포스팅은 쿠팡 파트너스 활동의 일환으로,\n수수료를 제공받습니다."}, "규칙 3"),
+    ({"disclosure_text": "[광고] 이 게시물은 쿠팡 파트너스 활동의 일환으로,\n수수료를 제공받습니다."}, "규칙 3"),
+    # 2026-12-31: 확정형 문구만 통과한다 — 옛 "포스팅" 표현, [광고] 누락, 조건부 표현은 거부
+    ({"disclosure_text": "[광고] 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."}, "규칙 3"),
+    ({"disclosure_text": "이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."}, "규칙 3"),
+    ({"disclosure_text": "[광고] 이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받을 수 있습니다."}, "규칙 3"),
     ({"limits": {"max_chars": 501}}, "max_chars"),
     ({"limits": {"max_urls": 6}}, "max_urls"),
     ({"limits": {"max_body_chars": 446}}, "max_body_chars"),  # 500 - 문구 53자 - 빈 줄 2 = 445
