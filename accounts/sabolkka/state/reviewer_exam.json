@@ -1,8 +1,8 @@
 {
   "passed": true,
-  "passed_at": "2026-11-14T10:16:24.277024+00:00",
+  "passed_at": "2026-12-31T09:22:02.627115+00:00",
   "reviewer_model": "gpt-5.4-mini",
-  "prompt_hash": "0535b30bd7a38b1603b517a77dcb568468f8267dabade93fa857a6f58fc725c5",
+  "prompt_hash": "c1540d48710f5da0e1ec2eee3836a7a698741f2bab8eec1e0574563c6ddf1ee2",
   "cases_hash": "c26f4a69b557398523a93405fd5b899274e2650fb12ff563254ebe5835ea82ea",
   "summary": {
     "passed": true,
